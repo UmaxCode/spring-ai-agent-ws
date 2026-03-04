@@ -33,11 +33,24 @@ public class ChatService {
 
     public ChatService(AgentCoreMemory agentCoreMemory,
         VectorStore kbVectorStore,
+        WebGroundingTools webGroundingTools,
+        ContextAdvisor contextAdvisor,
         ChatClient.Builder chatClientBuilder) {
 
         List<Advisor> advisors = new ArrayList<>();
 
-                // Knowledge Base (RAG)
+        advisors.add(contextAdvisor);
+        logger.info("Context Advisor enabled");
+
+         // Tools
+        List<Object> localTools = new ArrayList<>();
+        if (webGroundingTools != null) {
+            localTools.add(webGroundingTools);
+			logger.info("Web Grounding enabled");
+        }
+
+
+        // Knowledge Base (RAG)
         if (kbVectorStore != null) {
             advisors.add(QuestionAnswerAdvisor.builder(kbVectorStore).build());
             logger.info("KB RAG enabled");
@@ -50,6 +63,7 @@ public class ChatService {
         this.chatClient = chatClientBuilder
             .defaultSystem(SYSTEM_PROMPT)
             .defaultAdvisors(advisors.toArray(new Advisor[0]))
+            .defaultTools(localTools.toArray())
             .build();
     }
 
