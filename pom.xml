@@ -93,10 +93,16 @@
             <artifactId>bedrockruntime</artifactId>
         </dependency>
 
-		        <!-- AgentCore Browser -->
+		<!-- AgentCore Browser -->
         <dependency>
             <groupId>org.springaicommunity</groupId>
             <artifactId>spring-ai-agentcore-browser</artifactId>
+        </dependency>
+
+		<!-- AgentCore Code Interpreter -->
+        <dependency>
+            <groupId>org.springaicommunity</groupId>
+            <artifactId>spring-ai-agentcore-code-interpreter</artifactId>
         </dependency>
 	</dependencies>
 	<dependencyManagement>

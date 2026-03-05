@@ -33,6 +33,7 @@ public class ChatService {
     private final ChatClient chatClient;
 
     private final ArtifactStore<GeneratedFile> browserArtifactStore;
+    private final ArtifactStore<GeneratedFile> codeInterpreterArtifactStore;
 
     private static final String SYSTEM_PROMPT = """
         You are a helpful AI agent for travel and expense management.
@@ -45,16 +46,26 @@ public class ChatService {
         ContextAdvisor contextAdvisor,
         @Qualifier("browserToolCallbackProvider") ToolCallbackProvider browserTools,
         @Qualifier("browserArtifactStore") ArtifactStore<GeneratedFile> browserArtifactStore,
+        @Qualifier("codeInterpreterToolCallbackProvider") ToolCallbackProvider codeInterpreterTools,
+        @Qualifier("codeInterpreterArtifactStore") ArtifactStore<GeneratedFile> codeInterpreterArtifactStore,
         ChatClient.Builder chatClientBuilder) {
 
         // Browser
         this.browserArtifactStore = browserArtifactStore;
+
+        // Code Interpreter
+        this.codeInterpreterArtifactStore = codeInterpreterArtifactStore;
 
         // Tool Callback Providers
         List<ToolCallbackProvider> toolCallbackProviders = new ArrayList<>();
         if (browserTools != null) {
             toolCallbackProviders.add(browserTools);
             logger.info("Browser enabled");
+        }
+
+        if (codeInterpreterTools != null) {
+            toolCallbackProviders.add(codeInterpreterTools);
+            logger.info("Code Interpreter enabled");
         }
 
         List<Advisor> advisors = new ArrayList<>();
@@ -97,6 +108,7 @@ public class ChatService {
         return chatClient.prompt().user(prompt)
             .advisors(a -> a.param(ChatMemory.CONVERSATION_ID, sessionId))
             .stream().content()
+            .concatWith(Flux.defer(()-> appendGeneratedFiles(sessionId)))
             .concatWith(Flux.defer(()-> appendScreenshots(sessionId)))
             .contextWrite(ctx -> ctx.put(SessionConstants.SESSION_ID_KEY, sessionId));
     }
@@ -126,5 +138,30 @@ public class ChatService {
 
     private String getConversationId(AgentCoreContext context) {
         return context.getHeader(AgentCoreHeaders.SESSION_ID);
+    }
+
+    private Flux<String> appendGeneratedFiles(String sessionId) {
+        if (codeInterpreterArtifactStore == null) {
+            return Flux.empty();
+        }
+        List<GeneratedFile> files = codeInterpreterArtifactStore.retrieve(sessionId);
+        if (files == null || files.isEmpty()) {
+            return Flux.empty();
+        }
+        return Flux.just(formatFilesAsMarkdown(files));
+    }
+
+    private String formatFilesAsMarkdown(List<GeneratedFile> files) {
+        StringBuilder sb = new StringBuilder();
+        for (GeneratedFile file : files) {
+            if (file.isImage()) {
+                sb.append("\n\n![").append(file.name()).append("](")
+                    .append(file.toDataUrl()).append(")");
+            } else {
+                sb.append("\n\n[Download ").append(file.name()).append("](")
+                    .append(file.toDataUrl()).append(")");
+            }
+        }
+        return sb.toString();
     }
 }
