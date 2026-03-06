@@ -144,7 +144,7 @@ public class ChatService {
     }
 
     private String getConversationId(AgentCoreContext context) {
-        return context.getHeader(AgentCoreHeaders.SESSION_ID);
+        return ConversationIdResolver.resolve(context);
     }
 
     private Flux<String> appendGeneratedFiles(String sessionId) {
