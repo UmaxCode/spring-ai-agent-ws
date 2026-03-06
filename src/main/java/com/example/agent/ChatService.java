@@ -48,6 +48,7 @@ public class ChatService {
         @Qualifier("browserArtifactStore") ArtifactStore<GeneratedFile> browserArtifactStore,
         @Qualifier("codeInterpreterToolCallbackProvider") ToolCallbackProvider codeInterpreterTools,
         @Qualifier("codeInterpreterArtifactStore") ArtifactStore<GeneratedFile> codeInterpreterArtifactStore,
+        @Qualifier("mcpToolCallbacks") ToolCallbackProvider mcpTools,
         ChatClient.Builder chatClientBuilder) {
 
         // Browser
@@ -61,6 +62,12 @@ public class ChatService {
         if (browserTools != null) {
             toolCallbackProviders.add(browserTools);
             logger.info("Browser enabled");
+        }
+
+        // MCP Tools
+        if (mcpTools != null) {
+            toolCallbackProviders.add(mcpTools);
+            logger.info("MCP tools enabled");
         }
 
         if (codeInterpreterTools != null) {
